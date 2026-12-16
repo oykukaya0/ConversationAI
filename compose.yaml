@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: desk
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U desk"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DESK_POSTGRES: Host=db;Database=desk;Username=desk;Password=${DB_PASSWORD}
+      DESK_ADMIN: ${DESK_ADMIN:?Set DESK_ADMIN}
+      DESK_MANAGER: ${DESK_MANAGER:?Set DESK_MANAGER}
+volumes:
+  pgdata:

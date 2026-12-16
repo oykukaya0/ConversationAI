@@ -1,0 +1,29 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - run: npm ci && npm test && npm run build
+        working-directory: dashboard
+      - run: dotnet test dashboard/Tests
+      - run: dotnet test dashboard/Tests --no-build
+        env:
+          DESK_POSTGRES: Host=localhost;Database=postgres;Username=postgres;Password=ci_only
+      - run: docker build -t conversationai .

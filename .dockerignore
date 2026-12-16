@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.compiled
+**/bin
+**/obj
+**/*.db*
+.env
+release
+runtime
+*.tar.gz

@@ -1,0 +1,5 @@
+{
+ "compilerOptions":{"strict":true,"target":"ES2022","module":"ESNext","moduleResolution":"bundler","experimentalDecorators":true,"useDefineForClassFields":false,"outDir":".compiled","skipLibCheck":true},
+ "angularCompilerOptions":{"strictTemplates":true},
+ "files":["main.ts"]
+}

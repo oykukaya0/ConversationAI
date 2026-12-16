@@ -1,0 +1,32 @@
+{
+  "name": "conversation-ai",
+  "version": "1.0.0",
+  "description": "Angular customer support analytics demo",
+  "scripts": {
+    "build": "ngc -p tsconfig.json && node build.cjs",
+    "test": "node --experimental-strip-types --test test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@angular/common": "^20.3.36",
+    "@angular/compiler": "^20.3.36",
+    "@angular/core": "^20.3.36",
+    "@angular/platform-browser": "^20.3.36",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@microsoft/signalr": "^9.0.19",
+    "esbuild": "^0.28.2",
+    "lucide": "^0.468.0",
+    "rxjs": "^7.8.2",
+    "three": "^0.187.0",
+    "zone.js": "^0.15.1"
+  },
+  "devDependencies": {
+    "@angular/compiler-cli": "^20.3.36",
+    "@babel/core": "^7.29.20",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

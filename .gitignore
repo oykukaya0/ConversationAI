@@ -8,3 +8,6 @@ dashboard/.compiled/
 release/
 *.tar.gz
 **/TestResults/
+
+runtime/
+public/

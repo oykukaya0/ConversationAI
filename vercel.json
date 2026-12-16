@@ -1,0 +1,6 @@
+{
+ "buildCommand":"node publish.cjs",
+ "outputDirectory":"public",
+ "functions":{"api/desk.js":{"includeFiles":"runtime/**","maxDuration":30}},
+ "rewrites":[{"source":"/api/:route(info|tickets|logout)","destination":"/api/desk?route=:route"},{"source":"/api/tickets/:id","destination":"/api/desk?route=tickets/:id"},{"source":"/api/demo/:role","destination":"/api/desk?route=demo/:role"}]
+}

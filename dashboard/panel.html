@@ -1,0 +1,139 @@
+<header><div class="wrap top">
+ <a class="brand" href="./"><ico name="AudioLines"/>Conversation<span>AI</span></a>
+ <nav><button [class.current]="overview()" (click)="show(true)"><ico name="LayoutDashboard"/>Genel bakış</button>
+ <button [class.current]="!overview()" (click)="show(false)"><ico name="MessagesSquare"/>Görüşmeler</button></nav>
+ <div class="tools"><button aria-label="Demo hakkında" (click)="help.showModal()"><ico name="CircleHelp"/></button>
+ <a class="portfolio" href="/"><b>ÖK</b> <span>Öykü Kaya</span><ico name="ExternalLink"/></a></div>
+</div></header>
+<main class="wrap">
+ @let f=filters(); @let m=metrics();
+ <div class="title">
+  <div><h1>{{overview()?'Genel bakış':'Görüşmeler'}}</h1><p>Müşteri deneyimi <span class="dot">·</span> <button class="demo" (click)="help.showModal()">Örnek veri</button></p></div>
+  <div class="actions">
+   <label class="select"><ico name="CalendarDays"/><select aria-label="Tarih aralığı" [value]="f.period" (change)="filter({period:+$any($event.target).value,day:0})"><option value="14">1–14 Ara 2026</option><option value="7">8–14 Ara 2026</option></select><ico name="ChevronDown"/></label>
+   <button class="primary" [disabled]="!m.n" (click)="download()"><ico name="Download"/>CSV indir</button>
+  </div>
+ </div>
+
+ @if(notice()){<p class="notice" role="status">{{notice()}}</p>}
+ 
+ @if(loading()){<div class="empty" role="status">Görüşmeler yükleniyor…</div>}
+ @else if(error()){<div class="empty" role="alert">Veriler alınamadı.<button class="primary" (click)="load()">Tekrar dene</button></div>}
+
+ @else if(!account().role){
+ <form class="desk login" (submit)="$event.preventDefault();login('auth/login',user.value,pw.value)">
+ <h2>Ekip girişi</h2>
+ <label>Kullanıcı adı<input #user required pattern="[a-z0-9_]{3,32}" autocomplete="username"></label>
+ <label>Parola · En az 12 karakter<input #pw type="password" minlength="12" required autocomplete="current-password"></label>
+ <button class="primary" [disabled]="busy()">Giriş yap</button>
+ <button type="button" (click)="login('auth/register',user.value,pw.value)" [disabled]="busy()">Temsilci hesabı oluştur</button></form>
+ }
+ @else{
+ <div class="desk toolbar">
+ <div><strong>{{account().demo?'Demo çalışma alanı':account().username}}</strong>
+ <small>{{account().demo?'İmzalı oturum · 8 saat':'Ekip çalışma alanı · '+roles[account().role!]}}</small></div>
+ @if(account().demo){<select aria-label="Demo rolü" [disabled]="busy()" [value]="account().role" (change)="login('demo/'+$any($event.target).value)"><option value="Manager">Ekip lideri</option><option value="Agent">Temsilci</option><option value="Admin">Yönetici</option></select>}
+ @else{<button (click)="logout()">Çıkış</button>}
+ <button class="trail" (click)="log.showModal()"><ico name="Clock3"/>İşlem geçmişi</button>
+ <button class="primary" (click)="notice.set('');form.reset();create.showModal()">+ Yeni görüşme</button>
+ </div>
+ @if(overview()){
+  <section class="metrics" aria-label="Filtrelenmiş sonuçlar">
+   <summary-card icon="MessagesSquare" label="Toplam görüşme" [value]="m.n"/>
+   <summary-card icon="CircleCheck" label="Çözülen" [value]="m.closed" [suffix]="m.n?'%'+(m.closed*100/m.n).toFixed(0):''"/>
+   <summary-card icon="Star" label="Ortalama puan" [value]="m.rating" suffix="/ 5"/>
+   <summary-card icon="Clock3" label="İlk yanıt süresi" [value]="m.time" suffix="ort."/>
+  </section>
+  <section class="charts">
+   <article><div class="heading"><h2>Günlük görüşmeler</h2><small>Aralık 2026</small></div>
+    <div class="bars">
+     @for(b of bars();track b.day){
+      <button class="bar" [disabled]="!b.count&&b.day!==f.day" [attr.aria-pressed]="f.day===b.day" [attr.aria-label]="b.day+' Aralık, '+b.count+' görüşme'" (click)="filter({day:b.day===f.day?0:b.day})">
+       <span class="column" [style.height.%]="b.height"><strong>{{b.count}}</strong></span><span class="day">{{b.day}}</span>
+      </button>
+     }
+    </div>
+   </article>
+   <article><div class="heading"><h2>Duygu dağılımı</h2><button aria-label="Analiz yöntemi" (click)="help.showModal()"><ico name="CircleHelp"/></button></div>
+    <div class="distribution">
+     <div class="ring" [style.background]="fill()"><div><strong>{{total()}}</strong>Görüşme</div></div>
+     <div class="legend">@for(d of distribution();track d.tone){
+      <button [attr.aria-pressed]="f.tone===d.tone" (click)="filter({tone:f.tone===d.tone?'':d.tone})"><i [attr.data-tone]="d.tone"></i>{{d.tone}}<b>{{d.count}}</b><small>%{{total()?(d.count*100/total()).toFixed(0):0}}</small></button>
+     }</div>
+    </div>
+   </article>
+  </section>
+ }
+ <section class="records">
+  <div class="filters">
+   <h2>Görüşme listesi <span aria-live="polite">{{m.n}}</span></h2>
+   <label class="search"><ico name="Search"/><input type="search" aria-label="Görüşme ara" placeholder="İsim, konu veya mesaj ara" [value]="f.query" (input)="filter({query:$any($event.target).value})"></label>
+   <label class="select"><select aria-label="Kanal" [value]="f.channel" (change)="filter({channel:$any($event.target).value})"><option value="">Tüm kanallar</option><option>Canlı sohbet</option><option>E-posta</option><option>Telefon</option></select><ico name="ChevronDown"/></label>
+   <label class="select"><select aria-label="Duygu" [value]="f.tone" (change)="filter({tone:$any($event.target).value})"><option value="">Tüm duygular</option><option>Olumlu</option><option>Nötr</option><option>Olumsuz</option></select><ico name="ChevronDown"/></label>
+   <label class="select"><select aria-label="Durum" [value]="f.status" (change)="filter({status:$any($event.target).value})"><option value="">Tüm durumlar</option><option>Açık</option><option>Çözüldü</option></select><ico name="ChevronDown"/></label>
+  </div>
+  @if(f.day||f.query||f.tone||f.channel||f.status||f.period!==14){
+   <div class="reset">
+    @if(f.day){<button (click)="filter({day:0})">{{f.day}} Aralık <ico name="X"/></button>}
+    <button (click)="reset()"><ico name="ListFilter"/>Filtreleri temizle</button>
+
+   </div>
+  }
+  <div class="row labels"><span>Müşteri</span><span>Konu</span><span>Kanal</span><span>Duygu</span><span>Puan</span><span>Durum</span><span>Tarih</span></div>
+  @for(t of visibleRows();track t.id){
+   <button class="row ticket" (click)="open(t)">
+    <span class="customer"><b [attr.data-color]="t.id%4">{{t.name[0]}}{{t.name.split(' ')[1][0]}}</b>{{t.name}}</span>
+    <span class="subject">{{t.subject}} @if(t.owner){ · {{t.owner}}}</span>
+    <span class="channel"><ico [name]="channelIcon(t.channel)"/>{{t.channel}}</span>
+    <span class="tone" [attr.data-tone]="t.tone">{{t.tone}}</span>
+    <span class="score"><ico name="Star"/>{{t.seconds?t.rating:'—'}}</span>
+    <span class="state" [class.done]="t.closed">{{t.closed?'Çözüldü':'Açık'}}</span>
+    <span class="date">{{t.day}} Ara, {{t.time}}</span><ico name="ChevronRight"/>
+   </button>
+  } @empty {<div class="empty"><ico name="Inbox"/>Eşleşen görüşme yok.<button class="primary" (click)="reset()">Tümünü göster</button></div>}
+  @if(m.n){<div class="pager"><span>{{m.n}} sonuç · Sayfa {{page()+1}} / {{pages()}}</span><button aria-label="Önceki sayfa" [disabled]="!page()" (click)="page.set(page()-1)"><ico name="ChevronLeft"/></button><button aria-label="Sonraki sayfa" [disabled]="page()+1>=pages()" (click)="page.set(page()+1)"><ico name="ChevronRight"/></button></div>}
+ </section>
+ }
+ <footer>ConversationAI · Öykü Kaya <a href="https://github.com/oykukaya0/ConversationAI"><ico name="Github"/>Kaynak kodu</a></footer>
+</main>
+<dialog #panel aria-label="Görüşme detayı">
+ @if(ticket();as t){
+ <div class="heading"><small>#{{t.id}} · {{t.day}} Aralık {{t.time}}</small><button aria-label="Görüşmeyi kapat" (click)="panel.close()"><ico name="X"/></button></div>
+ <h2>{{t.subject}}</h2><p>{{t.channel}} · {{t.closed?'Çözüldü':'Açık'}} · {{t.seconds?'Puan '+t.rating+'/5':'Puan yok'}}</p>
+ <div class="bubble"><b>{{t.name}}</b>{{t.message}}</div>
+ <div class="bubble reply"><b>Destek ekibi · {{t.seconds?t.seconds+' sn sonra':'Beklemede'}}</b>{{t.reply}}</div>
+ <span class="tone" [attr.data-tone]="t.tone">{{t.tone}}</span>
+ <p>{{t.evidence.length?'Tahminde etkili kelimeler: '+t.evidence.join(', '):'Model belirgin bir işaret bulamadığı için nötr sonucu verdi.'}}</p>
+
+ <div class="desk controls">
+ @if(account().role!=='Agent'){
+ <label>Temsilci<select aria-label="Temsilci" [disabled]="busy()" [value]="t.owner||''" (change)="write('PATCH',t.id,{owner:$any($event.target).value})">
+ <option value="">Atanmadı</option><option>Deniz</option><option>Ekin</option><option>Can</option></select></label>
+ }@else{<p>Temsilci · {{t.owner||'Atanmadı'}}</p>}
+ <button class="primary" [disabled]="busy()" (click)="write('PATCH',t.id,{closed:!t.closed},panel)">{{t.closed?'Yeniden aç':'Çözüldü olarak işaretle'}}</button>
+ @if(account().role==='Admin'){<button class="danger" [disabled]="busy()" (click)="confirmDelete()?write('DELETE',t.id,{},panel):confirmDelete.set(true)">{{confirmDelete()?'Silmeyi onayla':'Sil'}}</button>}
+ </div>
+ @if(notice()){<p role="status">{{notice()}}</p>}
+ }
+</dialog>
+<dialog #help aria-label="Demo hakkında"><div class="heading"><h2>Demo hakkında</h2><button aria-label="Bilgiyi kapat" (click)="help.close()"><ico name="X"/></button></div>
+<p>1–14 Aralık 2026 tarihli 36 görüşme kurgusaldır. Puanlar ve ilk yanıt süreleri örnek verilerdir.</p>
+<p>Gün ya da duygu seçerek listeyi daraltın. Karşılaştırma yapabilmeniz için her grafik kendi seçiminiz dışındaki filtreleri uygular. CSV tüm eşleşmeleri içerir.</p>
+<p>Küçük bir Türkçe kelime kümesiyle eğitilmiş Naive Bayes modeli müşteri mesajını sınıflandırır. Eşit skorlar nötr kabul edilir. Model olumsuzlama ve ironiyi yanlış yorumlayabilir.</p></dialog>
+
+
+<dialog #create aria-label="Yeni görüşme">
+ <form #form class="desk entry" (submit)="$event.preventDefault();write('POST',0,{subject:subject.value,message:message.value},create)">
+ <div class="heading"><h2>Yeni görüşme</h2><button type="button" aria-label="Formu kapat" (click)="create.close()"><ico name="X"/></button></div>
+ <p>14 Aralık · Örnek müşteri kaydı. Kişisel veri girmeyin. @if(account().demo){En fazla 5 yeni kayıt ekleyebilirsiniz.}</p>
+ <label>Konu<input #subject placeholder="Örn. Sipariş takibi" required minlength="3" maxlength="60"></label>
+ <label>Müşteri mesajı<textarea #message placeholder="Örnek bir mesaj yazın…" required minlength="3" maxlength="180" rows="4"></textarea></label>
+ @if(notice()){<p role="alert">{{notice()}}</p>}
+ <button class="primary" [disabled]="busy()">Görüşme oluştur</button>
+ </form>
+</dialog>
+<dialog #log aria-label="İşlem geçmişi">
+ <div class="heading"><h2>İşlem geçmişi</h2><button aria-label="Geçmişi kapat" (click)="log.close()"><ico name="X"/></button></div>
+ @for(item of history();track $index){<p class="event">{{item.id?'#'+item.id:''}} {{item.action}} · {{roles[item.role]}}</p>}@empty{<p>Henüz işlem yok. Bir görüşme oluşturabilir veya mevcut bir kaydı güncelleyebilirsiniz.</p>}
+ @if(account().role==='Admin'&&account().demo){<button class="danger" (click)="write('DELETE',0,{},log)">Örnek verilere dön</button>}
+</dialog>
