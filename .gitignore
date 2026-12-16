@@ -1,0 +1,10 @@
+dashboard/node_modules/
+**/bin/
+**/obj/
+dashboard/.compiled/
+
+*.db*
+.env
+release/
+*.tar.gz
+**/TestResults/
